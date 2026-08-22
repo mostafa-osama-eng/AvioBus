@@ -1,0 +1,813 @@
+E:/AvioBus/versions/AvioBus/.claude/settings.local.json
+----------------------------------
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e ' *)",
+      "Bash(xxd -l 100 apps/web/public/aircraft/a320/a320v1.0.glb)",
+      "Bash(timeout 10s npx next dev)",
+      "Read(//home/**)",
+      "Read(//c/Users/mosta/.claude/**)",
+      "Read(//root/**)"
+    ]
+  }
+}
+E:/AvioBus/versions/AvioBus/.git/cursor/crepe/7a6262bd1183db85b26cf19b605be4cbe1508815/metadata.json
+----------------------------------
+{"version":4,"git_revision":5}E:/AvioBus/versions/AvioBus/apps/web/AGENTS.md
+----------------------------------
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+E:/AvioBus/versions/AvioBus/apps/web/app/layout.tsx
+----------------------------------
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: "AvioBus",
+  description: "Explore the systems behind flight.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <body className="min-h-full flex flex-col">{children}</body>
+    </html>
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/app/page.tsx
+----------------------------------
+import { AircraftExperience } from "@/components/aircraft/scene/aircraft-experience";
+import { AvioShell } from "@/components/shell/avio-shell";
+
+export default function Home() {
+  return (
+    <AvioShell>
+      <section
+        id="explore"
+        className="relative flex min-h-screen items-center px-6 pt-20 lg:px-12"
+      >
+        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-16 lg:grid-cols-[1.1fr_0.9fr]">
+          <div>
+            <div className="mb-8 flex items-center gap-3">
+              <span className="h-px w-8 bg-[var(--color-accent)]" />
+
+              <span className="type-label text-[var(--color-accent)]">
+                Aircraft information space
+              </span>
+            </div>
+
+            <h1 className="type-display max-w-5xl">
+              Explore the systems
+              <br />
+              behind flight.
+            </h1>
+
+            <p className="type-body mt-10 max-w-xl text-lg">
+              Understand how aircraft systems connect, interact, and support
+              flight through an interactive engineering environment.
+            </p>
+E:/AvioBus/versions/AvioBus/apps/web/CLAUDE.md
+----------------------------------
+@AGENTS.md
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/interaction/aircraft-hud.tsx
+----------------------------------
+"use client";
+
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+import { A320 } from "@/lib/aircraft/a320";
+import { getModulesForZone } from "@/lib/knowledge/get-modules-for-zone";
+
+type AircraftHudProps = {
+  selectedZone: AircraftZoneId | null;
+  onClose: () => void;
+};
+
+export function AircraftHud({
+  selectedZone,
+  onClose,
+}: AircraftHudProps) {
+  if (!selectedZone) {
+    return (
+      <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
+        <div className="border border-[var(--color-border)] bg-[var(--color-bg)]/80 px-5 py-3 backdrop-blur-md">
+          <span className="type-technical text-[var(--color-text-muted)]">
+            SELECT AN AIRCRAFT ZONE
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  const zone = A320.zones.find(
+    (item) => item.id === selectedZone,
+  );
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/interaction/aircraft-interaction.tsx
+----------------------------------
+"use client";
+
+import { useState } from "react";
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+
+type AircraftInteractionProps = {
+  onZoneSelect?: (zone: AircraftZoneId | null) => void;
+};
+
+export function AircraftInteraction({
+  onZoneSelect,
+}: AircraftInteractionProps) {
+  const [selectedZone, setSelectedZone] =
+    useState<AircraftZoneId | null>(null);
+
+  function selectZone(zone: AircraftZoneId) {
+    const nextZone = selectedZone === zone ? null : zone;
+
+    setSelectedZone(nextZone);
+    onZoneSelect?.(nextZone);
+  }
+
+  return null;
+}
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/model/a320-model.tsx
+----------------------------------
+"use client";
+
+import { useGLTF } from "@react-three/drei";
+import { useEffect } from "react";
+import * as THREE from "three";
+
+const MODEL_PATH = "/aircraft/a320/a320v1.0.glb";
+
+function getObjectLabel(object: THREE.Object3D): string {
+  const name = object.name || "(unnamed)";
+
+  if (object instanceof THREE.Mesh) {
+    const geometry = object.geometry?.type ?? "UnknownGeometry";
+
+    const material = Array.isArray(object.material)
+      ? object.material
+          .map((item) => item.name || item.type)
+          .join(", ")
+      : object.material?.name || object.material?.type || "UnknownMaterial";
+
+    return `MESH | ${name} | geometry=${geometry} | material=${material}`;
+  }
+
+  return `${object.type.toUpperCase()} | ${name}`;
+}
+
+function printHierarchy(
+  object: THREE.Object3D,
+  prefix = "",
+  isLast = true,
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/model/aircraft-placeholder.tsx
+----------------------------------
+"use client";
+
+import { useState } from "react";
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+
+type AircraftPlaceholderProps = {
+  selectedZone: AircraftZoneId | null;
+  onZoneSelect: (zone: AircraftZoneId) => void;
+};
+
+export function AircraftPlaceholder({
+  selectedZone,
+  onZoneSelect,
+}: AircraftPlaceholderProps) {
+  const [hoveredZone, setHoveredZone] =
+    useState<AircraftZoneId | null>(null);
+
+  const materialColor = (zone: AircraftZoneId) => {
+    if (selectedZone === zone) {
+      return "#48d2e0";
+    }
+
+    if (hoveredZone === zone) {
+      return "#8de9f0";
+    }
+
+    return "#81969a";
+  };
+
+  return (
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/scene/aircraft-experience.tsx
+----------------------------------
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState } from "react";
+
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+import { AircraftHud } from "../interaction/aircraft-hud";
+
+const AircraftScene = dynamic(
+  () =>
+    import("./aircraft-scene").then(
+      (module) => module.AircraftScene,
+    ),
+  {
+    ssr: false,
+  },
+);
+
+export function AircraftExperience() {
+  const [selectedZone, setSelectedZone] =
+    useState<AircraftZoneId | null>(null);
+
+  return (
+    <div className="relative h-full w-full">
+      <AircraftScene
+        selectedZone={selectedZone}
+        onZoneSelect={setSelectedZone}
+      />
+
+      <AircraftHud
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/scene/aircraft-grid.tsx
+----------------------------------
+"use client";
+
+export function AircraftGrid() {
+  return (
+    <gridHelper
+      args={[12, 12, "#1d3940", "#10252a"]}
+      position={[0, -1.2, 0]}
+    />
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/scene/aircraft-scene.tsx
+----------------------------------
+"use client";
+
+import { OrbitControls } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+import { A320Model } from "../model/a320-model";
+import { AircraftGrid } from "./aircraft-grid";
+import { SceneEnvironment } from "./scene-environment";
+
+type AircraftSceneProps = {
+  selectedZone: AircraftZoneId | null;
+  onZoneSelect: (zone: AircraftZoneId | null) => void;
+};
+
+export function AircraftScene({
+  selectedZone,
+  onZoneSelect,
+}: AircraftSceneProps) {
+  return (
+    <div className="h-full w-full">
+      <Canvas
+        camera={{
+          position: [12, 6, 16],
+          fov: 45,
+        }}
+        dpr={[1, 2]}
+        onPointerMissed={() => onZoneSelect(null)}
+      >
+        <SceneEnvironment />
+E:/AvioBus/versions/AvioBus/apps/web/components/aircraft/scene/scene-environment.tsx
+----------------------------------
+"use client";
+
+export function SceneEnvironment() {
+  return (
+    <>
+      <ambientLight intensity={0.35} />
+
+      <directionalLight
+        position={[5, 8, 5]}
+        intensity={2}
+      />
+
+      <directionalLight
+        position={[-5, 3, -4]}
+        intensity={0.8}
+      />
+    </>
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/components/shell/ambient-field.tsx
+----------------------------------
+export function AmbientField() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,rgba(72,210,224,0.08),transparent_28rem)]" />
+
+      <div
+        className="absolute inset-0 opacity-[0.035]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(170,210,220,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(170,210,220,0.5) 1px, transparent 1px)",
+          backgroundSize: "64px 64px",
+        }}
+      />
+
+      <div className="absolute left-[8%] top-[32%] h-px w-[28%] bg-gradient-to-r from-transparent via-[var(--color-border)] to-transparent" />
+
+      <div className="absolute right-[8%] top-[58%] h-px w-[22%] bg-gradient-to-r from-transparent via-[var(--color-border)] to-transparent" />
+    </div>
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/components/shell/avio-shell.tsx
+----------------------------------
+import type { ReactNode } from "react";
+import { AmbientField } from "./ambient-field";
+import { TopNavigation } from "./top-navigation";
+
+interface AvioShellProps {
+  children: ReactNode;
+}
+
+export function AvioShell({ children }: AvioShellProps) {
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-[var(--color-bg)] text-[var(--color-text-primary)]">
+      <AmbientField />
+
+      <TopNavigation />
+
+      <main className="relative z-10">{children}</main>
+    </div>
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/components/shell/top-navigation.tsx
+----------------------------------
+import Link from "next/link";
+
+export function TopNavigation() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="mx-auto flex h-20 max-w-[1600px] items-center justify-between px-6 lg:px-10">
+        <Link
+          href="/"
+          className="group flex items-center gap-3"
+          aria-label="AvioBus home"
+        >
+          <span className="font-mono text-sm font-semibold tracking-[0.18em] text-[var(--color-text-primary)]">
+            AVIOBUS
+          </span>
+
+          <span className="h-px w-6 bg-[var(--color-border)] transition-all duration-300 group-hover:w-10 group-hover:bg-[var(--color-accent)]" />
+        </Link>
+
+        <nav
+          aria-label="Primary navigation"
+          className="flex items-center gap-8"
+        >
+          <Link
+            href="#explore"
+            className="type-label transition-colors duration-200 hover:text-[var(--color-text-primary)]"
+          >
+            Explore
+          </Link>
+
+          <Link
+E:/AvioBus/versions/AvioBus/apps/web/lib/aircraft/a320.ts
+----------------------------------
+import type { AircraftDefinition } from "./types";
+
+export const A320: AircraftDefinition = {
+  id: "a320",
+  name: "A320",
+  manufacturer: "Airbus",
+  family: "A320 Family",
+
+  zones: [
+    {
+      id: "cockpit",
+      name: "Cockpit",
+      description:
+        "Flight crew environment and primary flight interfaces.",
+    },
+    {
+      id: "avionics-bay",
+      name: "Avionics Bay",
+      description:
+        "Aircraft electronic equipment and associated systems.",
+    },
+    {
+      id: "forward-fuselage",
+      name: "Forward Fuselage",
+      description:
+        "Forward section of the aircraft fuselage.",
+    },
+    {
+      id: "center-fuselage",
+      name: "Center Fuselage",
+E:/AvioBus/versions/AvioBus/apps/web/lib/aircraft/types.ts
+----------------------------------
+export type AircraftZoneId =
+  | "cockpit"
+  | "avionics-bay"
+  | "forward-fuselage"
+  | "center-fuselage"
+  | "aft-fuselage"
+  | "left-wing"
+  | "right-wing"
+  | "left-engine"
+  | "right-engine"
+  | "tail";
+
+export type AircraftZone = {
+  id: AircraftZoneId;
+  name: string;
+  description: string;
+};
+
+export type AircraftDefinition = {
+  id: string;
+  name: string;
+  manufacturer: string;
+  family: string;
+  zones: AircraftZone[];
+};
+E:/AvioBus/versions/AvioBus/apps/web/lib/knowledge/get-modules-for-zone.ts
+----------------------------------
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+import { knowledgeModules } from "./modules";
+
+export function getModulesForZone(
+  zoneId: AircraftZoneId,
+) {
+  return knowledgeModules.filter((module) =>
+    module.aircraftZones.includes(zoneId),
+  );
+}
+E:/AvioBus/versions/AvioBus/apps/web/lib/knowledge/modules.ts
+----------------------------------
+import type { KnowledgeModule } from "./types";
+
+export const knowledgeModules: KnowledgeModule[] = [
+  {
+    id: "aircraft-communication",
+    title: "Aircraft Communication",
+    description:
+      "Understand the fundamental communication systems used to exchange information between the aircraft, crew, and ground infrastructure.",
+    level: "foundation",
+    aircraftZones: ["cockpit", "avionics-bay"],
+    subjects: [
+      "VHF communication",
+      "HF communication",
+      "Communication control panels",
+      "Audio management",
+    ],
+  },
+
+  {
+    id: "aircraft-navigation",
+    title: "Aircraft Navigation",
+    description:
+      "Explore the systems that determine aircraft position, direction, and navigation information.",
+    level: "foundation",
+    aircraftZones: ["cockpit", "avionics-bay"],
+    subjects: [
+      "VOR",
+      "DME",
+      "ADF",
+      "IRS",
+E:/AvioBus/versions/AvioBus/apps/web/lib/knowledge/types.ts
+----------------------------------
+import type { AircraftZoneId } from "@/lib/aircraft/types";
+
+export type KnowledgeLevel =
+  | "foundation"
+  | "intermediate"
+  | "advanced";
+
+export type KnowledgeModule = {
+  id: string;
+  title: string;
+  description: string;
+  level: KnowledgeLevel;
+  aircraftZones: AircraftZoneId[];
+  subjects: string[];
+};
+E:/AvioBus/versions/AvioBus/apps/web/package.json
+----------------------------------
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.8",
+    "@react-three/fiber": "^9.7.0",
+    "next": "16.3.1",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "three": "^0.185.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.185.4",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "packageManager": "pnpm@11.22.0"
+E:/AvioBus/versions/AvioBus/apps/web/README.md
+----------------------------------
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+
+## Getting Started
+
+First, run the development server:
+
+```bash
+npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+
+## Learn More
+
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+E:/AvioBus/versions/AvioBus/apps/web/tsconfig.json
+----------------------------------
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+E:/AvioBus/versions/AvioBus/docs/decisions/ADR-003-3D-Experience-Architecture.md
+----------------------------------
+# ADR-003: AvioBus 3D Experience Architecture
+
+## Status
+
+Accepted
+
+## Date
+
+2026-08-18
+
+## Context
+
+AvioBus is intended to become an interactive aircraft information platform.
+The A320 experience should not be a decorative 3D visualization. The aircraft
+should act as a spatial interface to aircraft systems, components, and
+relationships.
+
+The application therefore needs a separation between:
+
+1. User interface
+2. 3D rendering and interaction
+3. Aircraft knowledge
+
+## Decision
+
+AvioBus will use a layered architecture:
+
+```text
+Experience Layer
+        │
+E:/AvioBus/versions/AvioBus/docs/decisions/ADR-004-3D-Asset-Strategy.md
+----------------------------------
+# ADR-004: AvioBus 3D Asset Strategy
+
+## Status
+
+Accepted
+
+## Date
+
+2026-08-18
+
+## Context
+
+AvioBus requires an interactive A320 representation as a spatial interface
+for aircraft knowledge.
+
+The 3D model must not be treated as the authoritative source of aircraft
+engineering information.
+
+Third-party A320 models may be useful for prototyping, but their licensing,
+polygon complexity, object hierarchy, and engineering accuracy vary.
+
+## Decision
+
+AvioBus will use a two-stage 3D asset strategy.
+
+### Stage 1 — Prototype Asset
+
+A lightweight, appropriately licensed third-party A320 model may be used to
+validate:
+
+E:/AvioBus/versions/AvioBus/docs/design/aircraft/A320_ASSET_SPEC.md
+----------------------------------
+# AvioBus A320 Asset Specification
+
+## Purpose
+
+Create the primary 3D aircraft representation for the AvioBus
+interactive aviation knowledge platform.
+
+The aircraft is not decorative only.
+
+It will function as an interactive navigation layer for
+aircraft systems and educational content.
+
+---
+
+## Aircraft
+
+- Aircraft family: Airbus A320
+- Preferred variant: A320-200
+- Configuration: Typical passenger aircraft
+- Representation: Neutral technical aircraft
+- Livery: No airline branding
+- Primary use: WebGL / Three.js
+- Secondary use: Blender editing and asset production
+
+---
+
+## Visual priorities
+
+1. Overall aircraft proportions
+2. Fuselage shape
+E:/AvioBus/versions/AvioBus/docs/engineering/AI_RULES.md
+----------------------------------
+# AvioBus AI Engineering Rules
+
+## Purpose
+
+These rules govern the use of AI coding and development agents
+within the AvioBus project.
+
+## 1. Architecture
+
+- Do not introduce architectural changes without explaining the reason.
+- Prefer existing dependencies and patterns before adding new ones.
+- Do not create unnecessary abstractions.
+- Keep the monorepo structure intact.
+- The root pnpm workspace is the single workspace authority.
+
+## 2. Dependencies
+
+- Do not install a dependency without explaining why it is needed.
+- Prefer mature, well-maintained libraries.
+- Avoid duplicate libraries that solve the same problem.
+- Keep dependency versions reproducible.
+
+## 3. Aviation Knowledge
+
+- Never invent aviation technical information.
+- Technical claims must ultimately be traceable to an appropriate source.
+- Clearly distinguish verified technical information from assumptions,
+  interpretations, demonstrations, and educational simplifications.
+- Do not present generated information as aircraft-specific fact without
+  verification.
+E:/AvioBus/versions/AvioBus/package.json
+----------------------------------
+{
+  "name": "aviobus",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "packageManager": "pnpm@11.22.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "devDependencies": {
+    "prettier": "latest",
+    "turbo": "latest"
+  }
+}
+E:/AvioBus/versions/AvioBus/README.md
+----------------------------------
+# AvioBus
+
+> Explore the systems behind flight.
+
+AvioBus is an interactive aviation knowledge platform designed
+to help engineers, students, and aviation enthusiasts explore
+aircraft systems, components, relationships, and technical knowledge.
+
+## Current Status
+
+Early development.
+
+## Current Aircraft
+
+Airbus A320
+
+## Current Development Focus
+
+Foundation → Knowledge Model → A320 Explorer
+
+## Vision
+
+Build an interactive way to understand how aircraft systems
+connect, communicate, and work together.
+
+## Technology
+
+- Next.js
+- React
+- TypeScript
+E:/AvioBus/versions/AvioBus/turbo.json
+----------------------------------
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": [".next/**", "dist/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
+    "test": {
+      "dependsOn": ["^test"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    }
+  }
+}
